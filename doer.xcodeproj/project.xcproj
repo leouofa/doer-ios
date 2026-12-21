@@ -27,6 +27,7 @@
       ],
     },
     { "kind": "folder", "path": "doerTests", "target-membership": [ "doerTests" ] },
+    { "path": "README.md", "target-membership": [ "doer/resources" ] },
     {
       "kind": "group",
       "name": "Products",
