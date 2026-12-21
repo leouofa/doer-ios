@@ -596,8 +596,7 @@ final class DoerStore {
 
     // MARK: - Deletion
 
-    func confirmDelete() async {
-        guard let target = pendingDelete else { return }
+    func confirmDelete(_ target: DeleteTarget) async {
         pendingDelete = nil
 
         isMutating = true

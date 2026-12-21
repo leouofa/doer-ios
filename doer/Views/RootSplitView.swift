@@ -42,7 +42,7 @@ struct RootSplitView: View {
                 AttachmentsSheet(todoListID: todoListID, todoListTitle: title)
             }
         }
-        .confirmationDialog(
+        .alert(
             store.pendingDelete?.title ?? "Confirm Delete",
             isPresented: Binding(
                 get: { store.pendingDelete != nil },
@@ -50,18 +50,16 @@ struct RootSplitView: View {
                     if !isPresented { store.pendingDelete = nil }
                 }
             ),
-            titleVisibility: .visible
-        ) {
+            presenting: store.pendingDelete
+        ) { target in
             Button("Delete", role: .destructive) {
-                Task { await store.confirmDelete() }
+                Task { await store.confirmDelete(target) }
             }
             Button("Cancel", role: .cancel) {
                 store.pendingDelete = nil
             }
-        } message: {
-            if let message = store.pendingDelete?.message {
-                Text(message)
-            }
+        } message: { target in
+            Text(target.message)
         }
         .overlay(alignment: .bottom) {
             if let toast = store.toast {
