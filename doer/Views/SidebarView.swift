@@ -127,6 +127,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .contentMargins(.top, 12, for: .scrollContent)
         .refreshable {
             await store.reloadAll()
         }
