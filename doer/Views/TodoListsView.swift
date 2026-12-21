@@ -118,7 +118,11 @@ struct TodoListsView: View {
             }
         }
         .navigationTitle(store.currentScopeTitle)
-        .searchable(text: searchBinding, prompt: "Search todo lists")
+        .searchable(
+            text: searchBinding,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Search todo lists"
+        )
         .refreshable {
             await store.reloadAll()
         }
