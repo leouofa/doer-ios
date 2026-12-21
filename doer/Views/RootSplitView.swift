@@ -9,19 +9,34 @@ struct RootSplitView: View {
     var body: some View {
         @Bindable var bindableStore = store
 
-        NavigationSplitView(
-            columnVisibility: $columnVisibility,
-            preferredCompactColumn: $preferredCompactColumn
-        ) {
-            SidebarView()
-                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
-        } content: {
-            TodoListsView()
-                .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 420)
-        } detail: {
-            TodoListDetailView()
+        ZStack {
+            NavigationSplitView(
+                columnVisibility: $columnVisibility,
+                preferredCompactColumn: $preferredCompactColumn
+            ) {
+                SidebarView()
+                    .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
+            } content: {
+                TodoListsView()
+                    .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 420)
+            } detail: {
+                TodoListDetailView()
+            }
+            .navigationSplitViewStyle(.balanced)
+            .allowsHitTesting(store.editingMarkdownDetail == nil)
+            .accessibilityHidden(store.editingMarkdownDetail != nil)
+
+            if let detail = store.editingMarkdownDetail {
+                MarkdownEditorSheet(detail: detail) {
+                    store.editingMarkdownDetail = nil
+                }
+                .id(detail.id)
+                .background(Color(.systemBackground).ignoresSafeArea())
+                .transition(.move(edge: .trailing))
+                .zIndex(1)
+            }
         }
-        .navigationSplitViewStyle(.balanced)
+        .animation(.spring(response: 0.34, dampingFraction: 0.88), value: store.editingMarkdownDetail?.id)
         .sheet(item: $bindableStore.presentedSheet) { sheet in
             switch sheet {
             case .settings:
@@ -36,8 +51,6 @@ struct RootSplitView: View {
                 TodoListFormSheet(todoList: list)
             case .quickAddTask(let detail):
                 QuickAddTaskSheet(detail: detail)
-            case .editMarkdown(let detail):
-                MarkdownEditorSheet(detail: detail)
             case .attachments(let todoListID, let title):
                 AttachmentsSheet(todoListID: todoListID, todoListTitle: title)
             }
