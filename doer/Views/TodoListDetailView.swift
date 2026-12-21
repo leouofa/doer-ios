@@ -3,6 +3,7 @@ import UIKit
 
 struct TodoListDetailView: View {
     @Environment(DoerStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         Group {
@@ -50,7 +51,7 @@ struct TodoListDetailView: View {
                 .refreshable {
                     await store.loadDetail(id: detail.id)
                 }
-                .navigationTitle(detail.title)
+                .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
@@ -133,6 +134,30 @@ struct TodoListDetailView: View {
     }
 
     private func headerView(for detail: TodoListDetail) -> some View {
+        Group {
+            if horizontalSizeClass == .compact {
+                VStack(alignment: .leading, spacing: 8) {
+                    noteTitleView(detail.title)
+                    metadataBadgesScrollView(for: detail)
+                }
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    noteTitleView(detail.title)
+                        .frame(maxWidth: 360, alignment: .leading)
+                    metadataBadgesScrollView(for: detail)
+                }
+            }
+        }
+    }
+
+    private func noteTitleView(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    private func metadataBadgesScrollView(for detail: TodoListDetail) -> some View {
         let progress = ChecklistParser.progress(detail.body ?? "")
 
         return ScrollView(.horizontal, showsIndicators: false) {
