@@ -61,7 +61,6 @@ enum ActiveSheet: Identifiable {
     case newTodoList(defaultProjectID: Int64?)
     case editTodoList(TodoList)
     case quickAddTask(TodoListDetail)
-    case editMarkdown(TodoListDetail)
     case attachments(todoListID: Int64, title: String)
 
     var id: String {
@@ -72,7 +71,6 @@ enum ActiveSheet: Identifiable {
         case .newTodoList(let pid): return "newTodoList:\(pid ?? -1)"
         case .editTodoList(let list): return "editTodoList:\(list.id)"
         case .quickAddTask(let detail): return "quickAdd:\(detail.id)"
-        case .editMarkdown(let detail): return "editMarkdown:\(detail.id)"
         case .attachments(let id, _): return "attachments:\(id)"
         }
     }
@@ -107,6 +105,7 @@ final class DoerStore {
     var isMutating = false
     var toast: ToastMessage?
     var presentedSheet: ActiveSheet?
+    var editingMarkdownDetail: TodoListDetail?
     var pendingDelete: DeleteTarget?
 
     private let client: DoerAPIClient

@@ -2,9 +2,9 @@ import SwiftUI
 
 struct MarkdownEditorSheet: View {
     @Environment(DoerStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
 
     let detail: TodoListDetail
+    let onDismiss: () -> Void
 
     @State private var draftBody: String = ""
     @State private var mode: EditorMode = .edit
@@ -57,16 +57,16 @@ struct MarkdownEditorSheet: View {
                     }
                 }
             }
+            .background(Color(.systemBackground))
             .navigationTitle(detail.title)
             .navigationBarTitleDisplayMode(.inline)
-            .interactiveDismissDisabled(hasUnsavedChanges)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         if hasUnsavedChanges {
                             showDiscardConfirmation = true
                         } else {
-                            dismiss()
+                            closeEditor()
                         }
                     }
                 }
@@ -88,12 +88,7 @@ struct MarkdownEditorSheet: View {
                     Button("```") { insertSnippet("```\n\n```") }
                     Spacer()
                     Button("Done") {
-                        UIApplication.shared.sendAction(
-                            #selector(UIResponder.resignFirstResponder),
-                            to: nil,
-                            from: nil,
-                            for: nil
-                        )
+                        resignKeyboard()
                     }
                 }
             }
@@ -103,7 +98,7 @@ struct MarkdownEditorSheet: View {
                 titleVisibility: .visible
             ) {
                 Button("Discard Changes", role: .destructive) {
-                    dismiss()
+                    closeEditor()
                 }
                 Button("Keep Editing", role: .cancel) {}
             }
@@ -120,12 +115,26 @@ struct MarkdownEditorSheet: View {
         draftBody.append(snippet)
     }
 
+    private func resignKeyboard() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
+    }
+
+    private func closeEditor() {
+        resignKeyboard()
+        onDismiss()
+    }
+
     private func save() async {
         isSaving = true
         defer { isSaving = false }
         let success = await store.updateMarkdownBody(draftBody, for: detail)
         if success {
-            dismiss()
+            closeEditor()
         }
     }
 }

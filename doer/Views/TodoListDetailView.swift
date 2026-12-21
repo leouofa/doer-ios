@@ -25,7 +25,7 @@ struct TodoListDetailView: View {
                                 .buttonStyle(.glassProminent)
 
                                 Button("Edit Markdown") {
-                                    store.presentedSheet = .editMarkdown(detail)
+                                    store.editingMarkdownDetail = detail
                                 }
                                 .buttonStyle(.glass)
                             }
@@ -62,7 +62,7 @@ struct TodoListDetailView: View {
                         .keyboardShortcut("a", modifiers: [.command, .shift])
 
                         Button {
-                            store.presentedSheet = .editMarkdown(detail)
+                            store.editingMarkdownDetail = detail
                         } label: {
                             Label("Edit Body", systemImage: "square.and.pencil")
                         }
