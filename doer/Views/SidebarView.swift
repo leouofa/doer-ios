@@ -20,7 +20,7 @@ struct SidebarView: View {
                     .tag(ScopeItem.standalone)
             }
 
-            Section {
+            Section("Projects") {
                 if store.projects.isEmpty {
                     Text("No projects")
                         .font(.subheadline)
@@ -65,18 +65,6 @@ struct SidebarView: View {
                             }
                         }
                     }
-                }
-            } header: {
-                HStack {
-                    Text("Projects")
-                    Spacer()
-                    Button {
-                        store.presentedSheet = .newProject
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .accessibilityLabel("New project")
                 }
             }
 
