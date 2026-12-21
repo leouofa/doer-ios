@@ -34,11 +34,12 @@ struct SidebarView: View {
                         )
                         .tag(ScopeItem.project(id: project.id))
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
+                            Button {
                                 store.pendingDelete = .project(project)
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }
+                            .tint(.red)
                             Button {
                                 store.presentedSheet = .editProject(project)
                             } label: {

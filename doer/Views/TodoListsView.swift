@@ -68,11 +68,12 @@ struct TodoListsView: View {
                                 .tint(.yellow)
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
+                                Button {
                                     store.pendingDelete = .todoList(list)
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
+                                .tint(.red)
 
                                 Button {
                                     store.presentedSheet = .editTodoList(list)
