@@ -71,19 +71,21 @@ struct TodoListDetailView: View {
 
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button {
+                            Task { await store.togglePin(todoListID: detail.id) }
+                        } label: {
+                            Label(detail.pinned ? "Unpin" : "Pin", systemImage: detail.pinned ? "star.fill" : "star")
+                        }
+                        .tint(detail.pinned ? .yellow : nil)
+                        .accessibilityLabel(detail.pinned ? "Unpin list" : "Pin list")
+                        .keyboardShortcut("p", modifiers: .command)
+
+                        Button {
                             store.presentedSheet = .attachments(todoListID: detail.id, title: detail.title)
                         } label: {
                             Label("Attachments", systemImage: "paperclip")
                         }
 
                         Menu {
-                            Button {
-                                Task { await store.togglePin(todoListID: detail.id) }
-                            } label: {
-                                Label(detail.pinned ? "Unpin" : "Pin", systemImage: detail.pinned ? "star.slash" : "star")
-                            }
-                            .keyboardShortcut("p", modifiers: .command)
-
                             Button {
                                 store.presentedSheet = .editTodoList(detail.asTodoList)
                             } label: {
@@ -133,59 +135,41 @@ struct TodoListDetailView: View {
     private func headerView(for detail: TodoListDetail) -> some View {
         let progress = ChecklistParser.progress(detail.body ?? "")
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(detail.title)
-                    .font(.title2.bold())
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Label(detail.projectName ?? "Standalone", systemImage: detail.projectName == nil ? "doc.text" : "folder")
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Color.purple.opacity(0.14), in: .capsule)
+                    .foregroundStyle(.purple)
 
-                Button {
-                    Task { await store.togglePin(todoListID: detail.id) }
-                } label: {
-                    Image(systemName: detail.pinned ? "star.fill" : "star")
-                        .font(.title3)
-                        .foregroundStyle(detail.pinned ? Color.yellow : Color.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(detail.pinned ? "Unpin list" : "Pin list")
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    Label(detail.projectName ?? "Standalone", systemImage: detail.projectName == nil ? "doc.text" : "folder")
-                        .font(.caption.weight(.medium))
+                if progress.total > 0 {
+                    let doneColor: Color = progress.completed == progress.total ? .green : (progress.completed > 0 ? .orange : .secondary)
+                    Label("\(progress.completed)/\(progress.total) done", systemImage: progress.completed == progress.total ? "checkmark.circle.fill" : "circle.dashed")
+                        .font(.caption.monospacedDigit().weight(.medium))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.purple.opacity(0.14), in: .capsule)
-                        .foregroundStyle(.purple)
-
-                    if progress.total > 0 {
-                        let doneColor: Color = progress.completed == progress.total ? .green : (progress.completed > 0 ? .orange : .secondary)
-                        Label("\(progress.completed)/\(progress.total) done", systemImage: progress.completed == progress.total ? "checkmark.circle.fill" : "circle.dashed")
-                            .font(.caption.monospacedDigit().weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(doneColor.opacity(0.14), in: .capsule)
-                            .foregroundStyle(doneColor)
-                    }
-
-                    Button {
-                        store.presentedSheet = .attachments(todoListID: detail.id, title: detail.title)
-                    } label: {
-                        Label("\(detail.attachmentsCount) file\(detail.attachmentsCount == 1 ? "" : "s")", systemImage: "paperclip")
-                            .font(.caption.monospacedDigit().weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Color.blue.opacity(0.14), in: .capsule)
-                            .foregroundStyle(.blue)
-                    }
-                    .buttonStyle(.plain)
-
-                    Label(Formatting.dateTimeCompact(detail.updatedAt), systemImage: "clock")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 4)
+                        .background(doneColor.opacity(0.14), in: .capsule)
+                        .foregroundStyle(doneColor)
                 }
+
+                Button {
+                    store.presentedSheet = .attachments(todoListID: detail.id, title: detail.title)
+                } label: {
+                    Label("\(detail.attachmentsCount) file\(detail.attachmentsCount == 1 ? "" : "s")", systemImage: "paperclip")
+                        .font(.caption.monospacedDigit().weight(.medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.blue.opacity(0.14), in: .capsule)
+                        .foregroundStyle(.blue)
+                }
+                .buttonStyle(.plain)
+
+                Label(Formatting.dateTimeCompact(detail.updatedAt), systemImage: "clock")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
             }
         }
     }
