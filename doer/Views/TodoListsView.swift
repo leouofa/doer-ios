@@ -2,7 +2,6 @@ import SwiftUI
 
 struct TodoListsView: View {
     @Environment(DoerStore.self) private var store
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         let searchBinding = Binding(
@@ -69,11 +68,12 @@ struct TodoListsView: View {
                                 .tint(.yellow)
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
+                                Button {
                                     store.pendingDelete = .todoList(list)
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
+                                .tint(.red)
 
                                 Button {
                                     store.presentedSheet = .editTodoList(list)
@@ -123,15 +123,6 @@ struct TodoListsView: View {
             await store.reloadAll()
         }
         .toolbar {
-            if horizontalSizeClass == .compact {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        store.presentedSheet = .settings
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                }
-            }
             if store.canReorderCurrentList && store.todoLists.count > 1 {
                 ToolbarItem(placement: .topBarTrailing) {
                     EditButton()

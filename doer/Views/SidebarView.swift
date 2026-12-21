@@ -20,7 +20,7 @@ struct SidebarView: View {
                     .tag(ScopeItem.standalone)
             }
 
-            Section {
+            Section("Projects") {
                 if store.projects.isEmpty {
                     Text("No projects")
                         .font(.subheadline)
@@ -34,11 +34,12 @@ struct SidebarView: View {
                         )
                         .tag(ScopeItem.project(id: project.id))
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
+                            Button {
                                 store.pendingDelete = .project(project)
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }
+                            .tint(.red)
                             Button {
                                 store.presentedSheet = .editProject(project)
                             } label: {
@@ -65,18 +66,6 @@ struct SidebarView: View {
                             }
                         }
                     }
-                }
-            } header: {
-                HStack {
-                    Text("Projects")
-                    Spacer()
-                    Button {
-                        store.presentedSheet = .newProject
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .accessibilityLabel("New project")
                 }
             }
 
@@ -138,7 +127,6 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
-        .navigationTitle("Doer")
         .refreshable {
             await store.reloadAll()
         }
@@ -151,19 +139,12 @@ struct SidebarView: View {
                 }
                 .keyboardShortcut(",", modifiers: .command)
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     store.presentedSheet = .newProject
                 } label: {
                     Label("New Project", systemImage: "folder.badge.plus")
                 }
-                Button {
-                    Task { await store.reloadAll() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
-                .disabled(store.isRefreshing)
-                .keyboardShortcut("r", modifiers: .command)
             }
         }
     }

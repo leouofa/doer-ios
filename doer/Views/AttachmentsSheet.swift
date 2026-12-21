@@ -161,11 +161,12 @@ struct AttachmentsSheet: View {
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
+            Button {
                 Task { await delete(attachment) }
             } label: {
                 Label("Delete", systemImage: "trash")
             }
+            .tint(.red)
 
             if let url = store.resolvedAttachmentURL(attachment.url) {
                 Button {

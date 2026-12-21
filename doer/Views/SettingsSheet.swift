@@ -98,11 +98,12 @@ struct SettingsSheet: View {
                         }
                         .swipeActions(edge: .trailing) {
                             if !EndpointConfig.defaultPresetHosts.contains(host) {
-                                Button(role: .destructive) {
+                                Button {
                                     store.removeHost(host)
                                 } label: {
                                     Label("Remove", systemImage: "trash")
                                 }
+                                .tint(.red)
                             }
                         }
                     }
