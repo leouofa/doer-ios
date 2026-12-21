@@ -1,0 +1,326 @@
+import SwiftUI
+import UIKit
+
+struct TodoListDetailView: View {
+    @Environment(DoerStore.self) private var store
+
+    var body: some View {
+        Group {
+            if let detail = store.currentDetail {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        headerView(for: detail)
+
+                        Divider()
+
+                        if (detail.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            ContentUnavailableView {
+                                Label("Empty List", systemImage: "checklist.unchecked")
+                            } description: {
+                                Text("Add a task or edit the Markdown body to start tracking items.")
+                            } actions: {
+                                Button("Add Task") {
+                                    store.presentedSheet = .quickAddTask(detail)
+                                }
+                                .buttonStyle(.glassProminent)
+
+                                Button("Edit Markdown") {
+                                    store.presentedSheet = .editMarkdown(detail)
+                                }
+                                .buttonStyle(.glass)
+                            }
+                            .padding(.top, 24)
+                        } else {
+                            MarkdownContentView(
+                                blocks: store.markdownBlocks,
+                                onToggleChecklist: { index in
+                                    Task { await store.toggleChecklistItem(at: index) }
+                                },
+                                onCopyTask: { text in
+                                    UIPasteboard.general.string = text
+                                    store.showToast("Copied task", isError: false)
+                                }
+                            )
+                        }
+                    }
+                    .padding()
+                    .frame(maxWidth: 820, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                }
+                .refreshable {
+                    await store.loadDetail(id: detail.id)
+                }
+                .navigationTitle(detail.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            store.presentedSheet = .quickAddTask(detail)
+                        } label: {
+                            Label("Add Task", systemImage: "plus.circle")
+                        }
+                        .keyboardShortcut("a", modifiers: [.command, .shift])
+
+                        Button {
+                            store.presentedSheet = .editMarkdown(detail)
+                        } label: {
+                            Label("Edit Body", systemImage: "square.and.pencil")
+                        }
+                        .keyboardShortcut("e", modifiers: .command)
+                    }
+
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            store.presentedSheet = .attachments(todoListID: detail.id, title: detail.title)
+                        } label: {
+                            Label("Attachments", systemImage: "paperclip")
+                        }
+
+                        Menu {
+                            Button {
+                                Task { await store.togglePin(todoListID: detail.id) }
+                            } label: {
+                                Label(detail.pinned ? "Unpin" : "Pin", systemImage: detail.pinned ? "star.slash" : "star")
+                            }
+                            .keyboardShortcut("p", modifiers: .command)
+
+                            Button {
+                                store.presentedSheet = .editTodoList(detail.asTodoList)
+                            } label: {
+                                Label("Edit Title & Project", systemImage: "slider.horizontal.3")
+                            }
+
+                            Divider()
+
+                            Button {
+                                UIPasteboard.general.string = detail.title
+                                store.showToast("Copied title", isError: false)
+                            } label: {
+                                Label("Copy Title", systemImage: "doc.on.doc")
+                            }
+
+                            Button {
+                                UIPasteboard.general.string = detail.body ?? ""
+                                store.showToast("Copied Markdown body", isError: false)
+                            } label: {
+                                Label("Copy Markdown", systemImage: "text.alignleft")
+                            }
+
+                            Divider()
+
+                            Button(role: .destructive) {
+                                store.pendingDelete = .todoList(detail.asTodoList)
+                            } label: {
+                                Label("Delete List", systemImage: "trash")
+                            }
+                        } label: {
+                            Label("More", systemImage: "ellipsis.circle")
+                        }
+                    }
+                }
+            } else if store.isLoadingDetail {
+                ProgressView("Loading list…")
+            } else {
+                ContentUnavailableView(
+                    "Select a Todo List",
+                    systemImage: "sidebar.left",
+                    description: Text("Choose a list from the sidebar to view and toggle its checklist items.")
+                )
+            }
+        }
+    }
+
+    private func headerView(for detail: TodoListDetail) -> some View {
+        let progress = ChecklistParser.progress(detail.body ?? "")
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Text(detail.title)
+                    .font(.title2.bold())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Button {
+                    Task { await store.togglePin(todoListID: detail.id) }
+                } label: {
+                    Image(systemName: detail.pinned ? "star.fill" : "star")
+                        .font(.title3)
+                        .foregroundStyle(detail.pinned ? Color.yellow : Color.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(detail.pinned ? "Unpin list" : "Pin list")
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Label(detail.projectName ?? "Standalone", systemImage: detail.projectName == nil ? "doc.text" : "folder")
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.purple.opacity(0.14), in: .capsule)
+                        .foregroundStyle(.purple)
+
+                    if progress.total > 0 {
+                        let doneColor: Color = progress.completed == progress.total ? .green : (progress.completed > 0 ? .orange : .secondary)
+                        Label("\(progress.completed)/\(progress.total) done", systemImage: progress.completed == progress.total ? "checkmark.circle.fill" : "circle.dashed")
+                            .font(.caption.monospacedDigit().weight(.medium))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(doneColor.opacity(0.14), in: .capsule)
+                            .foregroundStyle(doneColor)
+                    }
+
+                    Button {
+                        store.presentedSheet = .attachments(todoListID: detail.id, title: detail.title)
+                    } label: {
+                        Label("\(detail.attachmentsCount) file\(detail.attachmentsCount == 1 ? "" : "s")", systemImage: "paperclip")
+                            .font(.caption.monospacedDigit().weight(.medium))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.blue.opacity(0.14), in: .capsule)
+                            .foregroundStyle(.blue)
+                    }
+                    .buttonStyle(.plain)
+
+                    Label(Formatting.dateTimeCompact(detail.updatedAt), systemImage: "clock")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                }
+            }
+        }
+    }
+}
+
+struct MarkdownContentView: View {
+    let blocks: [MarkdownBlock]
+    let onToggleChecklist: ((Int) -> Void)?
+    let onCopyTask: ((String) -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(blocks) { block in
+                switch block {
+                case .heading(_, let level, let text):
+                    inlineMarkdownText(text)
+                        .font(headingFont(for: level))
+                        .fontWeight(.bold)
+                        .foregroundStyle(level == 1 ? Color.accentColor : (level == 2 ? Color.teal : Color.primary))
+                        .padding(.top, level == 1 ? 10 : 6)
+
+                case .checklist(_, let item):
+                    checklistRow(item)
+
+                case .codeBlock(_, let language, let code):
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let language {
+                            Text(language.uppercased())
+                                .font(.caption2.monospaced().weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            Text(code)
+                                .font(.system(.callout, design: .monospaced))
+                                .foregroundStyle(.primary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 10))
+                    .padding(.vertical, 4)
+
+                case .blockquote(_, let text):
+                    HStack(alignment: .top, spacing: 10) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(Color.purple.opacity(0.6))
+                            .frame(width: 3)
+                        inlineMarkdownText(text)
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+
+                case .text(_, let text):
+                    inlineMarkdownText(text)
+                        .font(.body)
+                        .textSelection(.enabled)
+
+                case .spacer:
+                    Color.clear.frame(height: 6)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func checklistRow(_ item: ChecklistItem) -> some View {
+        let indentLevel = min(item.indent.count / 2, 5)
+
+        return HStack(alignment: .top, spacing: 10) {
+            if indentLevel > 0 {
+                Spacer()
+                    .frame(width: CGFloat(indentLevel) * 18)
+            }
+
+            Button {
+                onToggleChecklist?(item.index)
+            } label: {
+                Image(systemName: item.completed ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(item.completed ? Color.green : Color.accentColor)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .disabled(onToggleChecklist == nil)
+            .accessibilityLabel(item.completed ? "Mark incomplete: \(item.text)" : "Mark complete: \(item.text)")
+
+            inlineMarkdownText(item.text)
+                .font(.body)
+                .strikethrough(item.completed)
+                .foregroundStyle(item.completed ? .secondary : .primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 2)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    onToggleChecklist?(item.index)
+                }
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, 6)
+        .background(Color(.secondarySystemBackground).opacity(0.45), in: .rect(cornerRadius: 8))
+        .contextMenu {
+            if let onToggleChecklist {
+                Button {
+                    onToggleChecklist(item.index)
+                } label: {
+                    Label(item.completed ? "Mark Incomplete" : "Mark Complete", systemImage: item.completed ? "circle" : "checkmark.circle")
+                }
+            }
+            if let onCopyTask {
+                Button {
+                    onCopyTask(item.text)
+                } label: {
+                    Label("Copy Task", systemImage: "doc.on.doc")
+                }
+            }
+        }
+    }
+
+    private func headingFont(for level: Int) -> Font {
+        switch level {
+        case 1: return .title2
+        case 2: return .title3
+        default: return .headline
+        }
+    }
+
+    private func inlineMarkdownText(_ raw: String) -> Text {
+        if let attributed = try? AttributedString(
+            markdown: raw,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        ) {
+            return Text(attributed)
+        }
+        return Text(raw)
+    }
+}

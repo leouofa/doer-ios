@@ -1,0 +1,131 @@
+import SwiftUI
+
+struct MarkdownEditorSheet: View {
+    @Environment(DoerStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    let detail: TodoListDetail
+
+    @State private var draftBody: String = ""
+    @State private var mode: EditorMode = .edit
+    @State private var isSaving = false
+    @State private var showDiscardConfirmation = false
+
+    enum EditorMode: String, CaseIterable, Identifiable {
+        case edit = "Edit"
+        case preview = "Preview"
+        var id: String { rawValue }
+    }
+
+    private var hasUnsavedChanges: Bool {
+        draftBody != (detail.body ?? "")
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker("Editor Mode", selection: $mode) {
+                    ForEach(EditorMode.allCases) { item in
+                        Text(item.rawValue).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+
+                Divider()
+
+                switch mode {
+                case .edit:
+                    TextEditor(text: $draftBody)
+                        .font(.system(.body, design: .monospaced))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .scrollContentBackground(.hidden)
+                        .background(Color(.systemBackground))
+
+                case .preview:
+                    let items = ChecklistParser.parseItems(draftBody)
+                    let blocks = MarkdownBlockParser.parse(draftBody, checklistItems: items)
+                    ScrollView {
+                        MarkdownContentView(
+                            blocks: blocks,
+                            onToggleChecklist: nil,
+                            onCopyTask: nil
+                        )
+                        .padding()
+                    }
+                }
+            }
+            .navigationTitle(detail.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(hasUnsavedChanges)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        if hasUnsavedChanges {
+                            showDiscardConfirmation = true
+                        } else {
+                            dismiss()
+                        }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Task { await save() }
+                    } label: {
+                        if isSaving {
+                            ProgressView()
+                        } else {
+                            Text("Save")
+                        }
+                    }
+                    .disabled(isSaving || !hasUnsavedChanges)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Button("- [ ]") { insertSnippet("- [ ] ") }
+                    Button("##") { insertSnippet("## ") }
+                    Button("```") { insertSnippet("```\n\n```") }
+                    Spacer()
+                    Button("Done") {
+                        UIApplication.shared.sendAction(
+                            #selector(UIResponder.resignFirstResponder),
+                            to: nil,
+                            from: nil,
+                            for: nil
+                        )
+                    }
+                }
+            }
+            .confirmationDialog(
+                "Discard unsaved changes?",
+                isPresented: $showDiscardConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Discard Changes", role: .destructive) {
+                    dismiss()
+                }
+                Button("Keep Editing", role: .cancel) {}
+            }
+            .onAppear {
+                draftBody = detail.body ?? ""
+            }
+        }
+    }
+
+    private func insertSnippet(_ snippet: String) {
+        if !draftBody.isEmpty && !draftBody.hasSuffix("\n") {
+            draftBody.append("\n")
+        }
+        draftBody.append(snippet)
+    }
+
+    private func save() async {
+        isSaving = true
+        defer { isSaving = false }
+        let success = await store.updateMarkdownBody(draftBody, for: detail)
+        if success {
+            dismiss()
+        }
+    }
+}

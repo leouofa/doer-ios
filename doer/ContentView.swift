@@ -1,17 +1,14 @@
 import SwiftUI
-import Playgrounds
 
 struct ContentView: View {
+    @State private var store = DoerStore()
+
     var body: some View {
-        Text("Hello, world!")
-            .padding()
+        RootSplitView()
+            .environment(store)
     }
 }
 
 #Preview {
     ContentView()
-}
-
-#Playground {
-    _ = 1 + 2
 }
