@@ -138,7 +138,6 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
-        .navigationTitle("Doer")
         .refreshable {
             await store.reloadAll()
         }
@@ -151,19 +150,12 @@ struct SidebarView: View {
                 }
                 .keyboardShortcut(",", modifiers: .command)
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     store.presentedSheet = .newProject
                 } label: {
                     Label("New Project", systemImage: "folder.badge.plus")
                 }
-                Button {
-                    Task { await store.reloadAll() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
-                .disabled(store.isRefreshing)
-                .keyboardShortcut("r", modifiers: .command)
             }
         }
     }
