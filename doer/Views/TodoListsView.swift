@@ -45,10 +45,16 @@ struct TodoListsView: View {
                         }
                         .buttonStyle(.glass)
                     } else {
-                        Button("New Todo List") {
+                        Button {
                             store.presentedSheet = .newTodoList(defaultProjectID: store.selectedScope?.projectID)
+                        } label: {
+                            Text("New Todo List")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.glassProminent)
+                        .controlSize(.large)
+                        .frame(width: 240)
                     }
                 }
             } else {
