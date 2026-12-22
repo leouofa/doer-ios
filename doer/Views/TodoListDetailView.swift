@@ -5,43 +5,37 @@ struct TodoListDetailView: View {
     @Environment(DoerStore.self) private var store
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    private var loadedDetail: TodoListDetail? {
+        guard let selectedID = store.selectedTodoListID,
+              let detail = store.currentDetail,
+              detail.id == selectedID else {
+            return nil
+        }
+        return detail
+    }
+
+    private var activeSummary: TodoList? {
+        loadedDetail?.asTodoList ?? store.selectedTodoListSummary
+    }
+
     var body: some View {
+        let detail = loadedDetail
+        let summary = activeSummary
+
         Group {
-            if let detail = store.currentDetail {
+            if let summary {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        headerView(for: detail)
+                        headerView(for: summary, detail: detail)
 
                         Divider()
 
-                        if (detail.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            ContentUnavailableView {
-                                Label("Empty List", systemImage: "checklist.unchecked")
-                            } description: {
-                                Text("Add a task or edit the Markdown body to start tracking items.")
-                            } actions: {
-                                Button("Add Task") {
-                                    store.presentedSheet = .quickAddTask(detail)
-                                }
-                                .buttonStyle(.glassProminent)
-
-                                Button("Edit Markdown") {
-                                    store.editingMarkdownDetail = detail
-                                }
-                                .buttonStyle(.glass)
-                            }
-                            .padding(.top, 24)
+                        if let detail {
+                            detailBodyView(for: detail)
                         } else {
-                            MarkdownContentView(
-                                blocks: store.markdownBlocks,
-                                onToggleChecklist: { index in
-                                    Task { await store.toggleChecklistItem(at: index) }
-                                },
-                                onCopyTask: { text in
-                                    UIPasteboard.general.string = text
-                                    store.showToast("Copied task", isError: false)
-                                }
-                            )
+                            ProgressView("Loading list…")
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 36)
                         }
                     }
                     .padding()
@@ -49,77 +43,7 @@ struct TodoListDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .refreshable {
-                    await store.loadDetail(id: detail.id)
-                }
-                .navigationTitle("")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button {
-                            store.presentedSheet = .quickAddTask(detail)
-                        } label: {
-                            Label("Add Task", systemImage: "plus.circle")
-                        }
-                        .keyboardShortcut("a", modifiers: [.command, .shift])
-
-                        Button {
-                            store.editingMarkdownDetail = detail
-                        } label: {
-                            Label("Edit Body", systemImage: "square.and.pencil")
-                        }
-                        .keyboardShortcut("e", modifiers: .command)
-                    }
-
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button {
-                            Task { await store.togglePin(todoListID: detail.id) }
-                        } label: {
-                            Label(detail.pinned ? "Unpin" : "Pin", systemImage: detail.pinned ? "star.fill" : "star")
-                        }
-                        .tint(detail.pinned ? .yellow : nil)
-                        .accessibilityLabel(detail.pinned ? "Unpin list" : "Pin list")
-                        .keyboardShortcut("p", modifiers: .command)
-
-                        Button {
-                            store.presentedSheet = .attachments(todoListID: detail.id, title: detail.title)
-                        } label: {
-                            Label("Attachments", systemImage: "paperclip")
-                        }
-
-                        Menu {
-                            Button {
-                                store.presentedSheet = .editTodoList(detail.asTodoList)
-                            } label: {
-                                Label("Edit Title & Project", systemImage: "slider.horizontal.3")
-                            }
-
-                            Divider()
-
-                            Button {
-                                UIPasteboard.general.string = detail.title
-                                store.showToast("Copied title", isError: false)
-                            } label: {
-                                Label("Copy Title", systemImage: "doc.on.doc")
-                            }
-
-                            Button {
-                                UIPasteboard.general.string = detail.body ?? ""
-                                store.showToast("Copied Markdown body", isError: false)
-                            } label: {
-                                Label("Copy Markdown", systemImage: "text.alignleft")
-                            }
-
-                            Divider()
-
-                            Button(role: .destructive) {
-                                store.pendingDelete = .todoList(detail.asTodoList)
-                            } label: {
-                                Label("Delete List", systemImage: "trash")
-                            }
-                        } label: {
-                            Label("More", systemImage: "ellipsis.circle")
-                        }
-                    }
+                    await store.loadDetail(id: summary.id)
                 }
             } else if store.isLoadingDetail {
                 ProgressView("Loading list…")
@@ -131,20 +55,146 @@ struct TodoListDetailView: View {
                 )
             }
         }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let summary {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        if let detail {
+                            store.presentedSheet = .quickAddTask(detail)
+                        }
+                    } label: {
+                        Label("Add Task", systemImage: "plus.circle")
+                    }
+                    .disabled(detail == nil)
+                    .keyboardShortcut("a", modifiers: [.command, .shift])
+
+                    Button {
+                        if let detail {
+                            store.editingMarkdownDetail = detail
+                        }
+                    } label: {
+                        Label("Edit Body", systemImage: "square.and.pencil")
+                    }
+                    .disabled(detail == nil)
+                    .keyboardShortcut("e", modifiers: .command)
+                }
+
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        Task { await store.togglePin(todoListID: summary.id) }
+                    } label: {
+                        Label(summary.pinned ? "Unpin" : "Pin", systemImage: summary.pinned ? "star.fill" : "star")
+                    }
+                    .tint(summary.pinned ? .yellow : nil)
+                    .accessibilityLabel(summary.pinned ? "Unpin list" : "Pin list")
+                    .keyboardShortcut("p", modifiers: .command)
+
+                    Button {
+                        store.presentedSheet = .attachments(todoListID: summary.id, title: summary.title)
+                    } label: {
+                        Label("Attachments", systemImage: "paperclip")
+                    }
+
+                    Menu {
+                        Button {
+                            store.presentedSheet = .editTodoList(summary)
+                        } label: {
+                            Label("Edit Title & Project", systemImage: "slider.horizontal.3")
+                        }
+
+                        Divider()
+
+                        Button {
+                            UIPasteboard.general.string = summary.title
+                            store.showToast("Copied title", isError: false)
+                        } label: {
+                            Label("Copy Title", systemImage: "doc.on.doc")
+                        }
+
+                        Button {
+                            if let detail {
+                                UIPasteboard.general.string = detail.body ?? ""
+                                store.showToast("Copied Markdown body", isError: false)
+                            }
+                        } label: {
+                            Label("Copy Markdown", systemImage: "text.alignleft")
+                        }
+                        .disabled(detail == nil)
+
+                        Divider()
+
+                        Button(role: .destructive) {
+                            store.pendingDelete = .todoList(summary)
+                        } label: {
+                            Label("Delete List", systemImage: "trash")
+                        }
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
+                }
+            }
+        }
     }
 
-    private func headerView(for detail: TodoListDetail) -> some View {
+    @ViewBuilder
+    private func detailBodyView(for detail: TodoListDetail) -> some View {
+        if (detail.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ContentUnavailableView {
+                Label("Empty List", systemImage: "checklist.unchecked")
+            } description: {
+                Text("Add a task or edit the Markdown body to start tracking items.")
+            } actions: {
+                VStack(spacing: 12) {
+                    Button {
+                        store.presentedSheet = .quickAddTask(detail)
+                    } label: {
+                        Text("Add Task")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+
+                    Button {
+                        store.editingMarkdownDetail = detail
+                    } label: {
+                        Text("Edit Markdown")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass)
+                }
+                .controlSize(.large)
+                .frame(width: 240)
+            }
+            .padding(.top, 24)
+        } else {
+            MarkdownContentView(
+                blocks: store.markdownBlocks,
+                onToggleChecklist: { index in
+                    Task { await store.toggleChecklistItem(at: index) }
+                },
+                onCopyTask: { text in
+                    UIPasteboard.general.string = text
+                    store.showToast("Copied task", isError: false)
+                }
+            )
+        }
+    }
+
+    private func headerView(for summary: TodoList, detail: TodoListDetail?) -> some View {
         Group {
             if horizontalSizeClass == .compact {
                 VStack(alignment: .leading, spacing: 8) {
-                    noteTitleView(detail.title)
-                    metadataBadgesScrollView(for: detail)
+                    noteTitleView(summary.title)
+                    metadataBadgesScrollView(for: summary, detail: detail)
                 }
             } else {
                 HStack(alignment: .center, spacing: 12) {
-                    noteTitleView(detail.title)
+                    noteTitleView(summary.title)
                         .frame(maxWidth: 360, alignment: .leading)
-                    metadataBadgesScrollView(for: detail)
+                    metadataBadgesScrollView(for: summary, detail: detail)
                 }
             }
         }
@@ -157,12 +207,12 @@ struct TodoListDetailView: View {
             .truncationMode(.tail)
     }
 
-    private func metadataBadgesScrollView(for detail: TodoListDetail) -> some View {
-        let progress = ChecklistParser.progress(detail.body ?? "")
+    private func metadataBadgesScrollView(for summary: TodoList, detail: TodoListDetail?) -> some View {
+        let progress = ChecklistParser.progress(detail?.body ?? summary.body ?? "")
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                Label(detail.projectName ?? "Standalone", systemImage: detail.projectName == nil ? "doc.text" : "folder")
+                Label(summary.projectName ?? "Standalone", systemImage: summary.projectName == nil ? "doc.text" : "folder")
                     .font(.caption.weight(.medium))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
@@ -180,9 +230,9 @@ struct TodoListDetailView: View {
                 }
 
                 Button {
-                    store.presentedSheet = .attachments(todoListID: detail.id, title: detail.title)
+                    store.presentedSheet = .attachments(todoListID: summary.id, title: summary.title)
                 } label: {
-                    Label("\(detail.attachmentsCount) file\(detail.attachmentsCount == 1 ? "" : "s")", systemImage: "paperclip")
+                    Label("\(summary.attachmentsCount) file\(summary.attachmentsCount == 1 ? "" : "s")", systemImage: "paperclip")
                         .font(.caption.monospacedDigit().weight(.medium))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
@@ -191,7 +241,7 @@ struct TodoListDetailView: View {
                 }
                 .buttonStyle(.plain)
 
-                Label(Formatting.dateTimeCompact(detail.updatedAt), systemImage: "clock")
+                Label(Formatting.dateTimeCompact(summary.updatedAt), systemImage: "clock")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
@@ -333,3 +383,4 @@ struct MarkdownContentView: View {
         return Text(raw)
     }
 }
+
