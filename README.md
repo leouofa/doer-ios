@@ -5,6 +5,7 @@
 ![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0071E3?style=flat-square)
 ![Tests](https://img.shields.io/badge/tests-Swift%20Testing-34C759?style=flat-square)
 [![Companion](https://img.shields.io/badge/companion-doer--tui-6E56CF?style=flat-square)](https://github.com/octopus-harness/doer-tui)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 **Your Markdown-backed todo lists, natively on iPhone and iPad.**
 
@@ -155,3 +156,9 @@ Unit tests are written with the Swift **Testing** framework in `doerTests/doerTe
 - `EndpointConfigTests` — URL normalization, validation, resolution, persistence
 - `ChecklistParserTests` — parsing, code-block ignoring, toggling, section appending, heading extraction
 - `DoerModelsTests` — request/response encoding and decoding
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
