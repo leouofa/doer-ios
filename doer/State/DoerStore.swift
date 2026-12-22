@@ -99,6 +99,7 @@ final class DoerStore {
     var searchQuery: String = ""
 
     // UI State
+    var isBootstrapping = true
     var isRefreshing = false
     var isLoadingLists = false
     var isLoadingDetail = false
@@ -156,6 +157,7 @@ final class DoerStore {
     func bootstrapIfNeeded() async {
         guard !hasBootstrapped else { return }
         hasBootstrapped = true
+        defer { isBootstrapping = false }
         await reloadAll()
     }
 

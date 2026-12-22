@@ -83,8 +83,5 @@ struct RootSplitView: View {
             }
         }
         .animation(.spring(response: 0.32, dampingFraction: 0.85), value: store.toast)
-        .task {
-            await store.bootstrapIfNeeded()
-        }
     }
 }
