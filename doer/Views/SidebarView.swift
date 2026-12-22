@@ -2,15 +2,11 @@ import SwiftUI
 
 struct SidebarView: View {
     @Environment(DoerStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Binding var preferredCompactColumn: NavigationSplitViewColumn
 
     var body: some View {
-        List(selection: Binding(
-            get: { store.selectedScope },
-            set: { newScope in
-                guard let newScope else { return }
-                Task { await store.selectScope(newScope) }
-            }
-        )) {
+        List(selection: selectionBinding) {
             Section {
                 scopeRow(title: "All", systemImage: "tray.full", count: store.stats.totalTodoLists)
                     .tag(ScopeItem.all)
@@ -148,6 +144,32 @@ struct SidebarView: View {
                 }
             }
         }
+    }
+
+    private var selectionBinding: Binding<ScopeItem?> {
+        Binding(
+            get: {
+                // On compact width, clear visual selection when returning to the sidebar
+                // so tapping the already-selected scope still triggers navigation to content.
+                if horizontalSizeClass == .compact && preferredCompactColumn == .sidebar {
+                    return nil
+                }
+                return store.selectedScope
+            },
+            set: { newScope in
+                guard let newScope else { return }
+                let isSameScope = newScope == store.selectedScope
+                if !isSameScope {
+                    store.selectedScope = newScope
+                }
+                if horizontalSizeClass == .compact {
+                    preferredCompactColumn = .content
+                }
+                if !isSameScope {
+                    Task { await store.selectScope(newScope) }
+                }
+            }
+        )
     }
 
     private func scopeRow(title: String, systemImage: String, count: Int, iconColor: Color? = nil) -> some View {

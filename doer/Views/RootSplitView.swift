@@ -14,7 +14,7 @@ struct RootSplitView: View {
                 columnVisibility: $columnVisibility,
                 preferredCompactColumn: $preferredCompactColumn
             ) {
-                SidebarView()
+                SidebarView(preferredCompactColumn: $preferredCompactColumn)
                     .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
             } content: {
                 TodoListsView()
