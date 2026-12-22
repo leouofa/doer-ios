@@ -14,7 +14,7 @@ struct RootSplitView: View {
                 columnVisibility: $columnVisibility,
                 preferredCompactColumn: $preferredCompactColumn
             ) {
-                SidebarView()
+                SidebarView(preferredCompactColumn: $preferredCompactColumn)
                     .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
             } content: {
                 TodoListsView()
@@ -83,8 +83,5 @@ struct RootSplitView: View {
             }
         }
         .animation(.spring(response: 0.32, dampingFraction: 0.85), value: store.toast)
-        .task {
-            await store.bootstrapIfNeeded()
-        }
     }
 }
